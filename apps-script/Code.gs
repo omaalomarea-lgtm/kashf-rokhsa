@@ -32,6 +32,7 @@ function setup() {
   st.setFrozenRows(1); st.setRightToLeft(true);
   st.getRange('D:D').setNumberFormat('@'); // رقم الهوية نص حتى لا تضيع الأصفار
   st.getRange('G:G').setNumberFormat('@');
+  st.getRange('I:I').setNumberFormat('@'); // الطابع الزمني نصاً حتى لا يُعرض بصيغة علمية
   st.hideColumns(1, 2); st.hideColumns(9);
   st.setColumnWidth(3, 240); st.setColumnWidth(4, 140); st.setColumnWidth(5, 170); st.setColumnWidth(6, 130); st.setColumnWidth(7, 170); st.setColumnWidth(8, 260);
 
@@ -58,7 +59,7 @@ function setup() {
   sc.getRange(r0, 2, 1, 2).setFontWeight('bold').setBackground('#2C5282').setFontColor('#FFFFFF');
   sc.getRange(r0 + 1, 3, 4, 1).setNumberFormat('0');
   sc.getRange(r0 + 5, 3).setNumberFormat('0%');
-  const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('ورقة1');
+  const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('ورقة1') || ss.getSheetByName('الورقة1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(def);
   PropertiesService.getScriptProperties().setProperty('version', String(Date.now()));
 }
@@ -124,7 +125,7 @@ function save_(p) {
   data.forEach((r, i) => { if (r[0]) index[r[0]] = i; });
   const appends = [];
   (p.rows || []).forEach(row => {
-    const out = [row.id, row.ord || 0, row.name || '', row.idNo || '', row.job || '', STATUS_AR[row.status] || '', row.date || '', row.notes || '', row.updatedAt || Date.now()];
+    const out = [row.id, row.ord || 0, row.name || '', row.idNo || '', row.job || '', STATUS_AR[row.status] || '', row.date || '', row.notes || '', String(row.updatedAt || Date.now())];
     if (row.id in index) {
       const i = index[row.id];
       if ((Number(data[i][8]) || 0) <= (Number(row.updatedAt) || 0)) data[i] = out;
