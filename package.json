@@ -14,7 +14,8 @@
   "dependencies": {
     "docx": "^9.18.0",
     "esbuild": "^0.28.2",
-    "file-saver": "^2.0.5"
+    "file-saver": "^2.0.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "puppeteer-core": "^26.3.0"

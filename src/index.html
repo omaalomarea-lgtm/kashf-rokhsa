@@ -167,6 +167,36 @@ td.act{text-align:center;width:56px}
 .lock-rem{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13.5px;color:var(--muted);cursor:pointer}
 .lock-err{color:var(--red);font-weight:700;font-size:13.5px;min-height:20px}
 .lock-card .btn{justify-content:center;padding:11px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#F1F5F9;border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:8px;font-weight:700;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+/* واجهة المعلم */
+#teacherView{max-width:760px;margin:auto;padding:22px 16px 60px;display:none;flex-direction:column;gap:16px}
+body.teacher #teacherView{display:flex}
+body.teacher main{display:none}
+body.teacher #btnWord,body.teacher #btnPdf,body.teacher #btnReset{display:none}
+.me-head{display:flex;gap:14px;align-items:center}
+.me-av{width:52px;height:52px;border-radius:50%;background:var(--navy-50);color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.me-head h2{margin:0;font-size:18px;color:var(--navy)}
+.me-head p{margin:0;color:var(--muted);font-size:13.5px}
+.st-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st-pick label{border:2px solid var(--line-2);border-radius:12px;padding:14px 10px;text-align:center;font-weight:700;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;transition:.12s}
+.st-pick input{position:absolute;opacity:0;pointer-events:none}
+.st-pick label:has(input:focus-visible){outline:3px solid #93C5FD;outline-offset:2px}
+.st-pick .lic:has(input:checked){border-color:var(--emerald);background:var(--emerald-50);color:var(--emerald)}
+.st-pick .reg:has(input:checked){border-color:#1D4ED8;background:#EFF6FF;color:#1D4ED8}
+.st-pick .not:has(input:checked){border-color:var(--amber);background:var(--amber-50);color:var(--amber)}
+.t-grid{display:grid;gap:14px}
+.t-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.t-saved{color:var(--emerald);font-weight:700;font-size:13.5px}
+.need .inp{border-color:#FCD34D;background:var(--amber-50)}
+.pin-list{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pin-list table{width:100%;border-collapse:collapse;font-size:14px}
+.pin-list th,.pin-list td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+.pin-list th{background:var(--navy-50);color:var(--navy);position:sticky;top:0}
+.pin-list input{width:90px;text-align:center;direction:ltr}
+.modal.wide{max-width:720px}
+@media (max-width:560px){.st-pick{grid-template-columns:1fr}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;z-index:60;font-weight:600;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -290,6 +320,8 @@ td.act{text-align:center;width:56px}
       <button class="btn btn-primary" id="btnAdd" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>إضافة صف</button>
       <button class="btn btn-soft" id="btnAdd15" type="button"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>توليد 15 صفاً</button>
       <button class="btn btn-outline" id="btnTrim" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>حذف الصفوف الفارغة</button>
+      <button class="btn btn-soft" id="btnImport" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>استيراد المعلمين من ملف نور</button>
+      <button class="btn btn-outline" id="btnPins" type="button" hidden><svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>رموز دخول المعلمين</button>
       <span class="spacer"></span>
       <span class="hint" id="saveHint">يُحفظ كل ما تكتبه تلقائياً في هذا المتصفح.</span>
     </div>
@@ -330,6 +362,37 @@ td.act{text-align:center;width:56px}
   </section>
 </main>
 
+<section id="teacherView" aria-label="بيانات المعلم">
+  <div class="card"><div class="card-b me-head"><div class="me-av" id="meAv">م</div><div><h2 id="meName"></h2><p id="meSub"></p></div></div></div>
+  <div class="card">
+    <div class="card-h"><h2>حالة الرخصة المهنية</h2></div>
+    <div class="card-b t-grid">
+      <div class="field"><label for="meJob">الوظيفة / التخصص</label><input class="inp" id="meJob" placeholder="مثال: معلم رياضيات"></div>
+      <div class="field"><label>حالة الرخصة</label>
+        <div class="st-pick" role="radiogroup">
+          <label class="lic"><input type="radio" name="meSt" value="licensed">✓ حاصل على الرخصة</label>
+          <label class="reg"><input type="radio" name="meSt" value="registered">مسجل حالياً</label>
+          <label class="not"><input type="radio" name="meSt" value="not">لم يسجل بعد</label>
+        </div>
+      </div>
+      <div class="field"><label for="meDate">تاريخ انتهاء الرخصة / موعد الاختبار</label><input class="inp" id="meDate" placeholder="مثال: 15/06/1449"></div>
+      <div class="field" id="meNotesF"><label for="meNotes">سبب عدم التسجيل / ملاحظات</label><input class="inp" id="meNotes" placeholder="ملاحظات"></div>
+      <div class="t-actions"><button class="btn btn-word" id="meSave" type="button">حفظ بياناتي</button><span class="t-saved" id="meMsg" role="status"></span></div>
+    </div>
+  </div>
+  <p class="hint" style="text-align:center;color:var(--muted);font-size:13px;margin:0">تظهر لك بياناتك فقط، ولا يطّلع على بيانات المعلمين إلا إدارة المدرسة.</p>
+</section>
+
+<div class="modal-bg" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="modal wide">
+    <h3 id="pinTitle" style="color:var(--navy)">رموز دخول المعلمين</h3>
+    <p>يدخل كل معلم برقم هويته ورمزه. الرمز الافتراضي آخر 4 أرقام من جواله في نور، ويمكنك تعديله هنا.</p>
+    <div class="pin-list"><table><thead><tr><th>م</th><th>الاسم</th><th>رقم الهوية</th><th>الرمز</th></tr></thead><tbody id="pinBody"></tbody></table></div>
+    <div class="btns" style="margin-top:14px"><button class="btn btn-primary" id="pinClose" type="button">إغلاق</button></div>
+  </div>
+</div>
+<input type="file" id="importFile" accept=".xlsx,.xls" hidden>
+
 <div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="modal">
     <h3 id="mTitle"><svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>مسح البيانات وبدء نموذج جديد؟</h3>
@@ -341,7 +404,9 @@ td.act{text-align:center;width:56px}
   <form class="lock-card" id="lockForm" autocomplete="off">
     <div class="lock-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
     <h2>كشف حصر حالة الرخصة المهنية</h2>
-    <p>أدخل رمز الدخول لعرض بيانات المدرسة وتعديلها. تُحفظ البيانات في جدول Google Sheets وتظهر على أي جهاز.</p>
+    <div class="seg" role="tablist"><button type="button" class="on" data-mode="teacher" role="tab">دخول المعلم</button><button type="button" data-mode="admin" role="tab">دخول الإدارة</button></div>
+    <p id="lockHint">أدخل رقم هويتك ورمز الدخول (آخر 4 أرقام من جوالك المسجل في نظام نور) لتعبئة بياناتك.</p>
+    <input class="inp" id="lockTid" inputmode="numeric" maxlength="10" placeholder="رقم الهوية / الإقامة" aria-label="رقم الهوية">
     <input class="inp" id="lockKey" type="password" placeholder="رمز الدخول" aria-label="رمز الدخول">
     <label class="lock-rem"><input type="checkbox" id="lockRemember" checked> تذكرني على هذا الجهاز</label>
     <div class="lock-err" id="lockErr" role="alert"></div>

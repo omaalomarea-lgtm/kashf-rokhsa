@@ -18,7 +18,7 @@ function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreadshe
 
 const SH_SCHOOL = 'بيانات المدرسة';
 const SH_STAFF = 'المنسوبون';
-const STAFF_HEADERS = ['المعرف', 'الترتيب', 'الاسم الرباعي', 'رقم الهوية / الإقامة', 'الوظيفة / التخصص', 'الحالة', 'تاريخ الانتهاء / موعد الاختبار', 'سبب عدم التسجيل / ملاحظات', 'آخر تحديث'];
+const STAFF_HEADERS = ['المعرف', 'الترتيب', 'الاسم الرباعي', 'رقم الهوية / الإقامة', 'الوظيفة / التخصص', 'الحالة', 'تاريخ الانتهاء / موعد الاختبار', 'سبب عدم التسجيل / ملاحظات', 'آخر تحديث', 'رمز دخول المعلم'];
 const STATUS_AR = { licensed: 'حاصل على الرخصة', registered: 'مسجل حالياً', not: 'لم يسجل بعد' };
 const STATUS_KEY = { 'حاصل على الرخصة': 'licensed', 'مسجل حالياً': 'registered', 'لم يسجل بعد': 'not' };
 const SCHOOL_FIELDS = [
@@ -36,7 +36,8 @@ function setup() {
   st.setFrozenRows(1); st.setRightToLeft(true);
   st.getRange('D:D').setNumberFormat('@'); // رقم الهوية نص حتى لا تضيع الأصفار
   st.getRange('G:G').setNumberFormat('@');
-  st.getRange('I:I').setNumberFormat('@'); // الطابع الزمني نصاً حتى لا يُعرض بصيغة علمية
+  st.getRange('I:I').setNumberFormat('@');
+  st.getRange('J:J').setNumberFormat('@'); // رمز دخول المعلم (قد يبدأ بصفر) // الطابع الزمني نصاً حتى لا يُعرض بصيغة علمية
   st.hideColumns(1, 2); st.hideColumns(9);
   st.setColumnWidth(3, 240); st.setColumnWidth(4, 140); st.setColumnWidth(5, 170); st.setColumnWidth(6, 130); st.setColumnWidth(7, 170); st.setColumnWidth(8, 260);
 
@@ -78,6 +79,7 @@ function doPost(e) {
 function handle_(p) {
   try {
     if (ACCESS_KEY === 'CHANGE-ME') throw new Error('not_configured');
+    if (p.action === 'tlogin' || p.action === 'tsave') return json_(teacher_(p));
     if (String(p.key || '') !== ACCESS_KEY) throw new Error('bad_key');
     if (p.action === 'version') return json_({ ok: true, version: version_() });
     if (p.action === 'load') return json_({ ok: true, version: version_(), data: load_() });
@@ -105,7 +107,7 @@ function load_() {
   const n = st.getLastRow() - 1;
   const rows = n > 0 ? st.getRange(2, 1, n, STAFF_HEADERS.length).getDisplayValues()
     .filter(r => r[0])
-    .map(r => ({ id: r[0], ord: Number(r[1]) || 0, name: r[2], idNo: r[3], job: r[4], status: STATUS_KEY[r[5]] || '', date: r[6], notes: r[7], updatedAt: Number(r[8]) || 0 }))
+    .map(r => ({ id: r[0], ord: Number(r[1]) || 0, name: r[2], idNo: r[3], job: r[4], status: STATUS_KEY[r[5]] || '', date: r[6], notes: r[7], updatedAt: Number(r[8]) || 0, pin: r[9] || '' }))
     .sort((a, b) => a.ord - b.ord) : [];
   return { school, rows };
 }
@@ -129,9 +131,10 @@ function save_(p) {
   data.forEach((r, i) => { if (r[0]) index[r[0]] = i; });
   const appends = [];
   (p.rows || []).forEach(row => {
-    const out = [row.id, row.ord || 0, row.name || '', row.idNo || '', row.job || '', STATUS_AR[row.status] || '', row.date || '', row.notes || '', String(row.updatedAt || Date.now())];
+    const out = [row.id, row.ord || 0, row.name || '', row.idNo || '', row.job || '', STATUS_AR[row.status] || '', row.date || '', row.notes || '', String(row.updatedAt || Date.now()), row.pin == null ? '' : String(row.pin)];
     if (row.id in index) {
       const i = index[row.id];
+      if (row.pin == null) out[9] = data[i][9]; // الإبقاء على رمز المعلم إن لم يُرسل
       if ((Number(data[i][8]) || 0) <= (Number(row.updatedAt) || 0)) data[i] = out;
     } else appends.push(out);
   });
@@ -139,4 +142,36 @@ function save_(p) {
   const kept = data.filter(r => r[0] && !del.has(r[0])).concat(appends.filter(r => !del.has(r[0])));
   if (n > 0) st.getRange(2, 1, n, STAFF_HEADERS.length).clearContent();
   if (kept.length) st.getRange(2, 1, kept.length, STAFF_HEADERS.length).setValues(kept);
+}
+
+/* ---------- دخول المعلم: يرى ويعدّل صفه فقط ---------- */
+function teacher_(p) {
+  const tid = String(p.tid || '').replace(/\D/g, ''), pin = String(p.pin || '').trim();
+  if (!tid || !pin) return { ok: false, error: 'bad_login' };
+  const cache = CacheService.getScriptCache(), fk = 'fail_' + tid;
+  const fails = Number(cache.get(fk) || 0);
+  if (fails >= 5) return { ok: false, error: 'locked' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const st = sheet_(SH_STAFF);
+    const n = st.getLastRow() - 1;
+    const data = n > 0 ? st.getRange(2, 1, n, STAFF_HEADERS.length).getDisplayValues() : [];
+    const i = data.findIndex(r => r[0] && String(r[3]).trim() === tid && String(r[9]).trim() !== '' && String(r[9]).trim() === pin);
+    if (i < 0) { cache.put(fk, String(fails + 1), 900); return { ok: false, error: 'bad_login' }; }
+    cache.remove(fk);
+    let r = data[i];
+    if (p.action === 'tsave') {
+      const m = p.me || {};
+      const status = ['licensed', 'registered', 'not', ''].indexOf(m.status) >= 0 ? m.status : '';
+      const vals = [String(m.job || '').slice(0, 200), STATUS_AR[status] || '', String(m.date || '').slice(0, 100), String(m.notes || '').slice(0, 500), String(Date.now())];
+      st.getRange(i + 2, 5, 1, 5).setValues([vals]);
+      bump_();
+      r = r.slice(0, 4).concat(vals);
+    }
+    const school = {};
+    sheet_(SH_SCHOOL).getRange(2, 1, SCHOOL_FIELDS.length, 3).getDisplayValues().forEach(x => { if (x[0]) school[x[0]] = x[2]; });
+    return { ok: true, school: { name: school.name || '', stage: school.stage || '' },
+      me: { name: r[2], idNo: r[3], job: r[4], status: STATUS_KEY[r[5]] || '', date: r[6], notes: r[7] } };
+  } finally { lock.releaseLock(); }
 }

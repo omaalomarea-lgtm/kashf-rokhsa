@@ -1,5 +1,6 @@
 import { Packer } from 'docx';
 import { saveAs } from 'file-saver';
+import * as XLSX from 'xlsx/xlsx.mjs';
 import { buildDocument, docxFileName, computeStats, exportRows, rowIsFilled, hijriText } from './docxBuilder.js';
 
 const KEY = 'kashf-rokhsa-mihaniya-v1';
@@ -224,7 +225,7 @@ const modal = $('#modal');
 $('#btnReset').addEventListener('click', () => { modal.classList.add('show'); $('#mCancel').focus(); });
 $('#mCancel').addEventListener('click', () => modal.classList.remove('show'));
 modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('show'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { modal.classList.remove('show'); $('#pinModal').classList.remove('show'); } });
 $('#mOk').addEventListener('click', () => {
   const oldIds = state.rows.map(r => r.id).concat(state.sync.deleted), oldOpts = state.opts;
   localStorage.removeItem(KEY); state = freshState(); state.opts = oldOpts; filter = 'all'; query = ''; $('#q').value = '';
@@ -283,6 +284,7 @@ const hasPending = () => state.sync.dirty.length > 0 || state.sync.deleted.lengt
 const ERR = {
   bad_key: 'رمز الدخول غير صحيح', not_configured: 'لم يُضبط رمز الدخول في سكربت الجدول بعد',
   run_setup: 'يجب تشغيل الدالة setup في سكربت الجدول مرة واحدة', network: 'تعذّر الاتصال بالخادم، تحقق من الإنترنت',
+  bad_login: 'رقم الهوية أو رمز الدخول غير صحيح', locked: 'أُوقف الدخول مؤقتاً بعد محاولات خاطئة متعددة، حاول بعد 15 دقيقة',
 };
 function setSync(kind, text) {
   const dot = $('#saveState .dot');
@@ -366,7 +368,7 @@ function applyRemote(d) {
     state.principalLinked = s.principalLinked !== '0';
     state.schoolUpdatedAt = Number(s.updatedAt) || 0;
   }
-  state.rows = rows.map(r => ({ id: r.id, ord: r.ord, name: r.name, idNo: r.idNo, job: r.job, status: r.status, date: r.date, notes: r.notes, updatedAt: r.updatedAt }));
+  state.rows = rows.map(r => ({ id: r.id, ord: r.ord, name: r.name, idNo: r.idNo, job: r.job, status: r.status, date: r.date, notes: r.notes, updatedAt: r.updatedAt, pin: r.pin || '' }));
   persistLocal();
   // إعادة الرسم مع الإبقاء على موضع المؤشر
   const a = document.activeElement, tr = a?.closest?.('tr'), k = a?.dataset?.k, rid = tr?.dataset?.id, pos = a?.selectionStart;
@@ -396,8 +398,151 @@ function startPolling() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(false); });
 window.addEventListener('online', () => { if (CLOUD && accessKey) push(); });
-$('#lockForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#lockKey').value.trim(); if (v) unlock(v, $('#lockRemember').checked); });
-$('#btnLogout').addEventListener('click', () => { forgetKey(); clearInterval(pullTimer); $('#lockKey').value = ''; showLock(''); });
+let lockMode = 'teacher';
+function setLockMode(m) {
+  lockMode = m;
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#lockTid').hidden = m !== 'teacher';
+  $('#lockKey').placeholder = m === 'teacher' ? 'رمز الدخول (آخر 4 أرقام من جوالك)' : 'رمز الإدارة';
+  $('#lockHint').textContent = m === 'teacher'
+    ? 'أدخل رقم هويتك ورمز الدخول (آخر 4 أرقام من جوالك المسجل في نظام نور) لتعبئة بياناتك.'
+    : 'دخول إدارة المدرسة: عرض جميع البيانات وتعديلها وتصديرها.';
+  $('#lockErr').textContent = '';
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLockMode(b.dataset.mode); });
+$('#lockTid').addEventListener('input', e => { e.target.value = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 10); });
+$('#lockForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = toLatinDigits($('#lockKey').value.trim());
+  if (lockMode === 'admin') { if (v) unlock(v, $('#lockRemember').checked); return; }
+  const tid = $('#lockTid').value.trim();
+  if (!tid || !v) { $('#lockErr').textContent = 'أدخل رقم الهوية ورمز الدخول'; return; }
+  teacherLogin(tid, v, $('#lockRemember').checked);
+});
+$('#btnLogout').addEventListener('click', () => {
+  forgetKey(); forgetTeacher(); clearInterval(pullTimer); $('#lockKey').value = ''; $('#lockTid').value = '';
+  document.body.classList.remove('teacher'); showLock('');
+});
+
+/* ---------- واجهة المعلم ---------- */
+const T_STORE = 'kashf-teacher';
+let teacher = null; // { tid, pin }
+let tSaveTimer;
+function forgetTeacher() { teacher = null; localStorage.removeItem(T_STORE); sessionStorage.removeItem(T_STORE); }
+async function tapi(action, extra = {}) { return api({ action, tid: teacher.tid, pin: teacher.pin, ...extra }); }
+async function teacherLogin(tid, pin, remember) {
+  teacher = { tid, pin }; $('#lockBtn').disabled = true; $('#lockErr').textContent = '';
+  try {
+    const j = await tapi('tlogin');
+    (remember ? localStorage : sessionStorage).setItem(T_STORE, JSON.stringify(teacher));
+    $('#lock').classList.remove('show'); document.body.classList.add('teacher');
+    renderTeacher(j);
+    setSync('ok', 'متصل — بياناتك فقط');
+  } catch (e) {
+    forgetTeacher(); showLock(ERR[e.code] || ('خطأ: ' + e.code));
+  } finally { $('#lockBtn').disabled = false; }
+}
+function renderTeacher(j) {
+  const me = j.me || {};
+  $('#meName').textContent = me.name || '';
+  $('#meAv').textContent = (me.name || 'م').trim().charAt(0);
+  $('#meSub').textContent = [j.school?.name, 'رقم الهوية: ' + (me.idNo || '')].filter(Boolean).join(' — ');
+  $('#meJob').value = me.job || ''; $('#meDate').value = me.date || ''; $('#meNotes').value = me.notes || '';
+  document.querySelectorAll('input[name=meSt]').forEach(r => { r.checked = r.value === me.status; });
+  refreshTeacherHint();
+}
+function teacherStatus() { return (document.querySelector('input[name=meSt]:checked') || {}).value || ''; }
+function refreshTeacherHint() {
+  const not = teacherStatus() === 'not';
+  $('#meNotesF').classList.toggle('need', not && !$('#meNotes').value.trim());
+  $('#meNotes').placeholder = not ? 'يُرجى توضيح سبب عدم التسجيل' : 'ملاحظات';
+}
+async function teacherSave() {
+  clearTimeout(tSaveTimer);
+  if (!teacher) return;
+  $('#meSave').disabled = true; $('#meMsg').style.color = ''; $('#meMsg').textContent = 'جارٍ الحفظ...';
+  try {
+    const j = await tapi('tsave', { me: { job: $('#meJob').value, status: teacherStatus(), date: $('#meDate').value, notes: $('#meNotes').value } });
+    $('#meMsg').textContent = '✓ تم حفظ بياناتك في كشف المدرسة'; setSync('ok', 'تم الحفظ');
+    if (!j.me) return;
+  } catch (e) {
+    if (e.code === 'bad_login' || e.code === 'locked') { forgetTeacher(); document.body.classList.remove('teacher'); showLock(ERR[e.code]); return; }
+    $('#meMsg').style.color = 'var(--red)'; $('#meMsg').textContent = ERR[e.code] || 'تعذّر الحفظ، حاول مرة أخرى';
+  } finally { $('#meSave').disabled = false; }
+}
+$('#meSave').addEventListener('click', teacherSave);
+$('#teacherView').addEventListener('input', () => { refreshTeacherHint(); $('#meMsg').style.color = ''; $('#meMsg').textContent = 'تغييرات غير محفوظة...'; clearTimeout(tSaveTimer); tSaveTimer = setTimeout(teacherSave, 2000); });
+$('#teacherView').addEventListener('change', e => { if (e.target.name === 'meSt') { refreshTeacherHint(); if (teacherStatus() === 'not' && !$('#meNotes').value.trim()) $('#meNotes').focus(); } });
+
+/* ---------- استيراد المعلمين من ملف نور ---------- */
+const digits = v => toLatinDigits(String(v ?? '')).replace(/\D/g, '');
+function parseNoor(buf) {
+  const wb = XLSX.read(buf, { type: 'array' });
+  const out = { school: '', teachers: [] };
+  for (const name of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: false });
+    const norm = v => String(v).replace(/\s+/g, ' ').trim().replace('الإسم', 'الاسم');
+    const h = rows.findIndex(r => r.some(c => norm(c) === 'الاسم') && r.some(c => norm(c).includes('رقم الهوية')));
+    if (h < 0) continue;
+    const head = rows[h].map(norm);
+    const cName = head.indexOf('الاسم'), cId = head.findIndex(c => c.includes('رقم الهوية'));
+    const cMob = head.findIndex(c => c === 'الجوال' || c.includes('جوال'));
+    for (const r of rows.slice(0, h)) for (const c of r) {
+      const t = norm(c); if (!out.school && /^(ابتدائية|متوسطة|ثانوية|مدرسة|مجمع|روضة|رياض)/.test(t)) out.school = t;
+    }
+    for (const r of rows.slice(h + 1)) {
+      const nm = norm(r[cName] || ''), id = digits(r[cId]);
+      if (!nm || id.length < 5) continue;
+      const mob = cMob >= 0 ? digits(r[cMob]) : '';
+      out.teachers.push({ name: nm, idNo: id, pin: mob.length >= 4 ? mob.slice(-4) : '' });
+    }
+  }
+  return out;
+}
+function importTeachers(data) {
+  let added = 0, updated = 0;
+  for (const t of data.teachers) {
+    let r = state.rows.find(x => x.idNo === t.idNo);
+    if (r) {
+      let ch = false;
+      if (!r.name) { r.name = t.name; ch = true; }
+      if (!r.pin && t.pin) { r.pin = t.pin; ch = true; }
+      if (ch) { updated++; markRow(r); }
+      continue;
+    }
+    r = state.rows.find(x => !rowIsFilled(x));
+    if (!r) { r = blankRow(nextOrd()); state.rows.push(r); }
+    Object.assign(r, { name: t.name, idNo: t.idNo, pin: t.pin });
+    added++; markRow(r);
+  }
+  if (data.school && !state.school.name) { state.school.name = data.school; fillBound(); markSchool(); }
+  renderTable();
+  return { added, updated };
+}
+$('#btnImport').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = parseNoor(await f.arrayBuffer());
+    if (!data.teachers.length) { toast('لم أجد أسماء معلمين في الملف (يلزم عمودا الاسم ورقم الهوية)'); return; }
+    const { added, updated } = importTeachers(data);
+    toast(`تمت إضافة ${added} معلماً${updated ? ` وتحديث ${updated}` : ''}`);
+  } catch (err) { console.error(err); toast('تعذّرت قراءة الملف'); }
+});
+
+/* ---------- رموز دخول المعلمين ---------- */
+function openPins() {
+  $('#pinBody').innerHTML = state.rows.filter(r => (r.name || '').trim() && r.idNo).map((r, i) =>
+    `<tr data-id="${r.id}"><td>${i + 1}</td><td>${esc(r.name)}</td><td style="direction:ltr;text-align:right">${esc(r.idNo)}</td><td><input class="inp" value="${esc(r.pin || '')}" maxlength="8" inputmode="numeric" aria-label="رمز ${esc(r.name)}"></td></tr>`).join('')
+    || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">لا يوجد معلمون بأسماء وأرقام هوية بعد</td></tr>';
+  $('#pinModal').classList.add('show');
+}
+$('#btnPins').addEventListener('click', openPins);
+$('#pinClose').addEventListener('click', () => $('#pinModal').classList.remove('show'));
+$('#pinBody').addEventListener('input', e => {
+  const tr = e.target.closest('tr'); const r = state.rows.find(x => x.id === tr?.dataset.id); if (!r) return;
+  e.target.value = toLatinDigits(e.target.value).replace(/\D/g, ''); r.pin = e.target.value; markRow(r);
+});
 
 /* ---------- التشغيل ---------- */
 fillBound();
@@ -406,6 +551,10 @@ if (CLOUD) {
   $('#btnLogout').hidden = false;
   $('#mText').textContent = 'سيتم حذف جميع بيانات المدرسة والمنسوبين من الجدول المشترك (Google Sheets) لجميع المستخدمين، ولا يمكن التراجع عن ذلك.';
   $('#saveHint').textContent = 'تُحفظ البيانات تلقائياً في جدول Google Sheets وتظهر على أي جهاز.';
+  $('#btnPins').hidden = false;
   setSync('busy', 'جارٍ الاتصال...');
-  if (accessKey) unlock(accessKey, !!localStorage.getItem(KEY_STORE)); else showLock('');
+  let savedT = null; try { savedT = JSON.parse(localStorage.getItem(T_STORE) || sessionStorage.getItem(T_STORE) || 'null'); } catch { /* */ }
+  if (savedT?.tid) { setLockMode('teacher'); teacherLogin(savedT.tid, savedT.pin, !!localStorage.getItem(T_STORE)); }
+  else if (accessKey) { setLockMode('admin'); unlock(accessKey, !!localStorage.getItem(KEY_STORE)); }
+  else { setLockMode('teacher'); showLock(''); }
 } else save();
