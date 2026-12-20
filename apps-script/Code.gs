@@ -14,6 +14,8 @@ const ACCESS_KEY = 'CHANGE-ME';
 
 // معرّف جدول Google Sheets (من رابطه). يُستخدم إذا لم يكن السكربت مرتبطاً بالجدول مباشرة.
 const SHEET_ID = '';
+// true: يدخل المعلم برقم الهوية + رمز (عمود "رمز دخول المعلم")، false: برقم الهوية فقط.
+const TEACHER_PIN_REQUIRED = false;
 function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
 
 const SH_SCHOOL = 'بيانات المدرسة';
@@ -147,7 +149,7 @@ function save_(p) {
 /* ---------- دخول المعلم: يرى ويعدّل صفه فقط ---------- */
 function teacher_(p) {
   const tid = String(p.tid || '').replace(/\D/g, ''), pin = String(p.pin || '').trim();
-  if (!tid || !pin) return { ok: false, error: 'bad_login' };
+  if (!tid || (TEACHER_PIN_REQUIRED && !pin)) return { ok: false, error: 'bad_login' };
   const cache = CacheService.getScriptCache(), fk = 'fail_' + tid;
   const fails = Number(cache.get(fk) || 0);
   if (fails >= 5) return { ok: false, error: 'locked' };
@@ -157,7 +159,7 @@ function teacher_(p) {
     const st = sheet_(SH_STAFF);
     const n = st.getLastRow() - 1;
     const data = n > 0 ? st.getRange(2, 1, n, STAFF_HEADERS.length).getDisplayValues() : [];
-    const i = data.findIndex(r => r[0] && String(r[3]).trim() === tid && String(r[9]).trim() !== '' && String(r[9]).trim() === pin);
+    const i = data.findIndex(r => r[0] && String(r[3]).trim() === tid && (!TEACHER_PIN_REQUIRED || (String(r[9]).trim() !== '' && String(r[9]).trim() === pin)));
     if (i < 0) { cache.put(fk, String(fails + 1), 900); return { ok: false, error: 'bad_login' }; }
     cache.remove(fk);
     let r = data[i];

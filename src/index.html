@@ -187,6 +187,12 @@ body.teacher #btnWord,body.teacher #btnPdf,body.teacher #btnReset{display:none}
 .st-pick .reg:has(input:checked){border-color:#1D4ED8;background:#EFF6FF;color:#1D4ED8}
 .st-pick .not:has(input:checked){border-color:var(--amber);background:var(--amber-50);color:var(--amber)}
 .t-grid{display:grid;gap:14px}
+.cal{display:flex;flex-direction:column;gap:10px}
+.cal-seg{max-width:260px}
+.cal-h{display:grid;grid-template-columns:90px 1fr 110px;gap:8px}
+.cal-g .inp{max-width:260px}
+.cal-out{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--navy-50);border-radius:10px;padding:8px 12px;color:var(--navy);font-weight:700;font-size:14px}
+.cal-out.err{background:var(--red-50);color:var(--red)}
 .t-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .t-saved{color:var(--emerald);font-weight:700;font-size:13.5px}
 .need .inp{border-color:#FCD34D;background:var(--amber-50)}
@@ -375,7 +381,18 @@ body.teacher #btnWord,body.teacher #btnPdf,body.teacher #btnReset{display:none}
           <label class="not"><input type="radio" name="meSt" value="not">لم يسجل بعد</label>
         </div>
       </div>
-      <div class="field"><label for="meDate">تاريخ انتهاء الرخصة / موعد الاختبار</label><input class="inp" id="meDate" placeholder="مثال: 15/06/1449"></div>
+      <div class="field"><label>تاريخ انتهاء الرخصة / موعد الاختبار</label>
+        <div class="cal">
+          <div class="seg cal-seg" role="tablist"><button type="button" class="on" data-cal="h" role="tab">هجري</button><button type="button" data-cal="g" role="tab">ميلادي</button></div>
+          <div class="cal-h" id="calH">
+            <select class="inp" id="hD" aria-label="اليوم الهجري"></select>
+            <select class="inp" id="hM" aria-label="الشهر الهجري"></select>
+            <select class="inp" id="hY" aria-label="السنة الهجرية"></select>
+          </div>
+          <div class="cal-g" id="calG" hidden><input class="inp" type="date" id="gDate" aria-label="التاريخ الميلادي" min="2015-01-01" max="2040-12-31"></div>
+          <div class="cal-out"><span id="calOut">لم يُحدَّد تاريخ</span><button type="button" class="link-btn" id="calClear">مسح التاريخ</button></div>
+        </div>
+      </div>
       <div class="field" id="meNotesF"><label for="meNotes">سبب عدم التسجيل / ملاحظات</label><input class="inp" id="meNotes" placeholder="ملاحظات"></div>
       <div class="t-actions"><button class="btn btn-word" id="meSave" type="button">حفظ بياناتي</button><span class="t-saved" id="meMsg" role="status"></span></div>
     </div>
@@ -404,8 +421,8 @@ body.teacher #btnWord,body.teacher #btnPdf,body.teacher #btnReset{display:none}
   <form class="lock-card" id="lockForm" autocomplete="off">
     <div class="lock-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
     <h2>كشف حصر حالة الرخصة المهنية</h2>
-    <div class="seg" role="tablist"><button type="button" class="on" data-mode="teacher" role="tab">دخول المعلم</button><button type="button" data-mode="admin" role="tab">دخول الإدارة</button></div>
-    <p id="lockHint">أدخل رقم هويتك ورمز الدخول (آخر 4 أرقام من جوالك المسجل في نظام نور) لتعبئة بياناتك.</p>
+    <div class="seg" id="lockSeg" role="tablist"><button type="button" class="on" data-mode="teacher" role="tab">دخول المعلم</button><button type="button" data-mode="admin" role="tab">دخول الإدارة</button></div>
+    <p id="lockHint">أدخل رقم هويتك لتعبئة بياناتك.</p>
     <input class="inp" id="lockTid" inputmode="numeric" maxlength="10" placeholder="رقم الهوية / الإقامة" aria-label="رقم الهوية">
     <input class="inp" id="lockKey" type="password" placeholder="رمز الدخول" aria-label="رمز الدخول">
     <label class="lock-rem"><input type="checkbox" id="lockRemember" checked> تذكرني على هذا الجهاز</label>

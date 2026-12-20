@@ -284,7 +284,7 @@ const hasPending = () => state.sync.dirty.length > 0 || state.sync.deleted.lengt
 const ERR = {
   bad_key: 'رمز الدخول غير صحيح', not_configured: 'لم يُضبط رمز الدخول في سكربت الجدول بعد',
   run_setup: 'يجب تشغيل الدالة setup في سكربت الجدول مرة واحدة', network: 'تعذّر الاتصال بالخادم، تحقق من الإنترنت',
-  bad_login: 'رقم الهوية أو رمز الدخول غير صحيح', locked: 'أُوقف الدخول مؤقتاً بعد محاولات خاطئة متعددة، حاول بعد 15 دقيقة',
+  bad_login: 'رقم الهوية غير موجود في كشف المدرسة، راجع إدارة المدرسة', locked: 'أُوقف الدخول مؤقتاً بعد محاولات خاطئة متعددة، حاول بعد 15 دقيقة',
 };
 function setSync(kind, text) {
   const dot = $('#saveState .dot');
@@ -401,23 +401,24 @@ window.addEventListener('online', () => { if (CLOUD && accessKey) push(); });
 let lockMode = 'teacher';
 function setLockMode(m) {
   lockMode = m;
-  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  document.querySelectorAll('#lockSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('#lockTid').hidden = m !== 'teacher';
-  $('#lockKey').placeholder = m === 'teacher' ? 'رمز الدخول (آخر 4 أرقام من جوالك)' : 'رمز الإدارة';
+  $('#lockKey').hidden = m === 'teacher';
+  $('#lockKey').placeholder = 'رمز الإدارة';
   $('#lockHint').textContent = m === 'teacher'
-    ? 'أدخل رقم هويتك ورمز الدخول (آخر 4 أرقام من جوالك المسجل في نظام نور) لتعبئة بياناتك.'
+    ? 'أدخل رقم هويتك (10 أرقام) لتعبئة بياناتك.'
     : 'دخول إدارة المدرسة: عرض جميع البيانات وتعديلها وتصديرها.';
   $('#lockErr').textContent = '';
 }
-document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLockMode(b.dataset.mode); });
+$('#lockSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLockMode(b.dataset.mode); });
 $('#lockTid').addEventListener('input', e => { e.target.value = toLatinDigits(e.target.value).replace(/\D/g, '').slice(0, 10); });
 $('#lockForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = toLatinDigits($('#lockKey').value.trim());
   if (lockMode === 'admin') { if (v) unlock(v, $('#lockRemember').checked); return; }
   const tid = $('#lockTid').value.trim();
-  if (!tid || !v) { $('#lockErr').textContent = 'أدخل رقم الهوية ورمز الدخول'; return; }
-  teacherLogin(tid, v, $('#lockRemember').checked);
+  if (tid.length !== 10) { $('#lockErr').textContent = 'أدخل رقم الهوية كاملاً (10 أرقام)'; return; }
+  teacherLogin(tid, '', $('#lockRemember').checked);
 });
 $('#btnLogout').addEventListener('click', () => {
   forgetKey(); forgetTeacher(); clearInterval(pullTimer); $('#lockKey').value = ''; $('#lockTid').value = '';
@@ -447,7 +448,8 @@ function renderTeacher(j) {
   $('#meName').textContent = me.name || '';
   $('#meAv').textContent = (me.name || 'م').trim().charAt(0);
   $('#meSub').textContent = [j.school?.name, 'رقم الهوية: ' + (me.idNo || '')].filter(Boolean).join(' — ');
-  $('#meJob').value = me.job || ''; $('#meDate').value = me.date || ''; $('#meNotes').value = me.notes || '';
+  $('#meJob').value = me.job || ''; $('#meNotes').value = me.notes || '';
+  calSet(me.date || '');
   document.querySelectorAll('input[name=meSt]').forEach(r => { r.checked = r.value === me.status; });
   refreshTeacherHint();
 }
@@ -462,7 +464,7 @@ async function teacherSave() {
   if (!teacher) return;
   $('#meSave').disabled = true; $('#meMsg').style.color = ''; $('#meMsg').textContent = 'جارٍ الحفظ...';
   try {
-    const j = await tapi('tsave', { me: { job: $('#meJob').value, status: teacherStatus(), date: $('#meDate').value, notes: $('#meNotes').value } });
+    const j = await tapi('tsave', { me: { job: $('#meJob').value, status: teacherStatus(), date: calValue, notes: $('#meNotes').value } });
     $('#meMsg').textContent = '✓ تم حفظ بياناتك في كشف المدرسة'; setSync('ok', 'تم الحفظ');
     if (!j.me) return;
   } catch (e) {
@@ -471,6 +473,75 @@ async function teacherSave() {
   } finally { $('#meSave').disabled = false; }
 }
 $('#meSave').addEventListener('click', teacherSave);
+
+/* ---------- تقويم تاريخ الانتهاء (هجري / ميلادي) ---------- */
+const H_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const hFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const pad = n => String(n).padStart(2, '0');
+function toHijri(date) { const p = hFmt.formatToParts(date), g = t => Number(p.find(x => x.type === t).value.replace(/\D/g, '')); return { d: g('day'), m: g('month'), y: g('year') }; }
+function fromHijri(y, m, d) {
+  // تقدير ثم بحث قريب للعثور على اليوم الميلادي المطابق
+  const est = Date.UTC(622, 6, 19) + ((y - 1) * 354.36667 + (m - 1) * 29.5306 + (d - 1)) * 864e5;
+  for (let k = 0; k <= 45; k++) for (const sgn of [1, -1]) {
+    const dt = new Date(est + sgn * k * 864e5); const h = toHijri(dt);
+    if (h.y === y && h.m === m && h.d === d) return new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+  }
+  return null;
+}
+const fmtBoth = g => { const h = toHijri(g); return `${pad(h.d)}/${pad(h.m)}/${h.y}هـ الموافق ${pad(g.getUTCDate())}/${pad(g.getUTCMonth() + 1)}/${g.getUTCFullYear()}م`; };
+let calMode = 'h', calValue = '';
+(function initCal() {
+  const nowH = toHijri(new Date());
+  $('#hD').innerHTML = '<option value="">اليوم</option>' + Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('#hM').innerHTML = '<option value="">الشهر</option>' + H_MONTHS.map((n, i) => `<option value="${i + 1}">${i + 1} - ${n}</option>`).join('');
+  $('#hY').innerHTML = '<option value="">السنة</option>' + Array.from({ length: 16 }, (_, i) => nowH.y - 5 + i).map(y => `<option value="${y}">${y}هـ</option>`).join('');
+})();
+function setCalMode(m) {
+  calMode = m;
+  document.querySelectorAll('.cal-seg button').forEach(b => b.classList.toggle('on', b.dataset.cal === m));
+  $('#calH').hidden = m !== 'h'; $('#calG').hidden = m !== 'g';
+}
+function calShow(g, err) {
+  const out = $('#calOut'); out.parentElement.classList.toggle('err', !!err);
+  if (err) { out.textContent = err; return; }
+  calValue = g ? fmtBoth(g) : '';
+  out.textContent = g ? calValue : 'لم يُحدَّد تاريخ';
+}
+function syncPickers(g) {
+  if (!g) { $('#hD').value = $('#hM').value = $('#hY').value = ''; $('#gDate').value = ''; return; }
+  const h = toHijri(g); $('#hD').value = h.d; $('#hM').value = h.m;
+  if (![...$('#hY').options].some(o => o.value == h.y)) $('#hY').insertAdjacentHTML('beforeend', `<option value="${h.y}">${h.y}هـ</option>`);
+  $('#hY').value = h.y;
+  $('#gDate').value = `${g.getUTCFullYear()}-${pad(g.getUTCMonth() + 1)}-${pad(g.getUTCDate())}`;
+}
+function calSet(str) {
+  calValue = str || '';
+  const mg = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*م/.exec(str || ''), mh = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str || '');
+  let g = null;
+  if (mg) g = new Date(Date.UTC(+mg[3], +mg[2] - 1, +mg[1]));
+  else if (mh && +mh[3] > 1300 && +mh[3] < 1600) g = fromHijri(+mh[3], +mh[2], +mh[1]);
+  else if (mh) g = new Date(Date.UTC(+mh[3], +mh[2] - 1, +mh[1]));
+  syncPickers(g);
+  const out = $('#calOut'); out.parentElement.classList.remove('err');
+  out.textContent = g ? fmtBoth(g) : (str || 'لم يُحدَّد تاريخ');
+  if (g) calValue = fmtBoth(g);
+}
+function calChanged() {
+  let g = null;
+  if (calMode === 'h') {
+    const d = +$('#hD').value, m = +$('#hM').value, y = +$('#hY').value;
+    if (!d || !m || !y) { calShow(null, 'أكمل اختيار اليوم والشهر والسنة'); return; }
+    g = fromHijri(y, m, d);
+    if (!g) { calShow(null, `اليوم ${d} غير موجود في شهر ${H_MONTHS[m - 1]} ${y}هـ`); return; }
+  } else {
+    const v = $('#gDate').value; if (!v) { calShow(null); return; }
+    const [y, m, d] = v.split('-').map(Number); g = new Date(Date.UTC(y, m - 1, d));
+  }
+  syncPickers(g); calShow(g);
+}
+document.querySelector('.cal-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCalMode(b.dataset.cal); });
+['#hD', '#hM', '#hY', '#gDate'].forEach(sel => $(sel).addEventListener('change', calChanged));
+$('#calClear').addEventListener('click', () => { calValue = ''; syncPickers(null); calShow(null); $('#teacherView').dispatchEvent(new Event('input', { bubbles: true })); });
 $('#teacherView').addEventListener('input', () => { refreshTeacherHint(); $('#meMsg').style.color = ''; $('#meMsg').textContent = 'تغييرات غير محفوظة...'; clearTimeout(tSaveTimer); tSaveTimer = setTimeout(teacherSave, 2000); });
 $('#teacherView').addEventListener('change', e => { if (e.target.name === 'meSt') { refreshTeacherHint(); if (teacherStatus() === 'not' && !$('#meNotes').value.trim()) $('#meNotes').focus(); } });
 
@@ -551,7 +622,7 @@ if (CLOUD) {
   $('#btnLogout').hidden = false;
   $('#mText').textContent = 'سيتم حذف جميع بيانات المدرسة والمنسوبين من الجدول المشترك (Google Sheets) لجميع المستخدمين، ولا يمكن التراجع عن ذلك.';
   $('#saveHint').textContent = 'تُحفظ البيانات تلقائياً في جدول Google Sheets وتظهر على أي جهاز.';
-  $('#btnPins').hidden = false;
+  
   setSync('busy', 'جارٍ الاتصال...');
   let savedT = null; try { savedT = JSON.parse(localStorage.getItem(T_STORE) || sessionStorage.getItem(T_STORE) || 'null'); } catch { /* */ }
   if (savedT?.tid) { setLockMode('teacher'); teacherLogin(savedT.tid, savedT.pin, !!localStorage.getItem(T_STORE)); }
