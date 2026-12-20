@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حصر حالة الرخصة المهنية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1B365D; --navy-2:#2C5282; --navy-50:#EBF3FA; --emerald:#047857; --emerald-2:#059669; --emerald-50:#ECFDF5;
+  --amber:#B45309; --amber-50:#FFFBEB; --red:#B91C1C; --red-50:#FEF2F2; --ink:#1E293B; --muted:#64748B;
+  --line:#E2E8F0; --line-2:#CBD5E0; --bg:#F1F5F9; --card:#fff; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+.icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* الشريط العلوي */
+.topbar{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 14px rgba(15,23,42,.18)}
+.topbar-in{max-width:1400px;margin:auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:1;min-width:260px}
+.brand-badge{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.brand-badge .icon{width:24px;height:24px}
+.brand h1{margin:0;font-size:18px;font-weight:800;line-height:1.35}
+.brand p{margin:0;font-size:12.5px;color:#DBEAFE}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.save-state{font-size:12.5px;color:#C7D7EE;display:flex;align-items:center;gap:6px;margin-inline-end:6px}
+.save-state .dot{width:8px;height:8px;border-radius:50%;background:#34D399}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;transition:.15s;white-space:nowrap;font-size:14px}
+.btn:focus-visible{outline:3px solid #93C5FD;outline-offset:2px}
+.btn-word{background:var(--emerald);color:#fff}
+.btn-word:hover{background:var(--emerald-2)}
+.btn-pdf{background:#fff;color:var(--navy)}
+.btn-pdf:hover{background:var(--navy-50)}
+.btn-ghost-light{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost-light:hover{background:rgba(255,255,255,.1)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--navy-2)}
+.btn-soft{background:var(--navy-50);color:var(--navy);border-color:#D6E4F5}
+.btn-soft:hover{background:#DCEAF8}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#991B1B}
+.btn-outline{background:#fff;color:var(--ink);border-color:var(--line-2)}
+.btn-outline:hover{background:#F8FAFC}
+.btn[disabled]{opacity:.6;cursor:progress}
+
+main{max-width:1400px;margin:auto;padding:22px 24px 60px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.card-h h2{margin:0;font-size:16px;font-weight:800;color:var(--navy)}
+.card-h .sub{color:var(--muted);font-size:13px}
+.card-h .icon{color:var(--navy-2)}
+.card-b{padding:18px 20px}
+
+/* الحقول */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px}
+.inp{width:100%;border:1px solid var(--line-2);border-radius:10px;padding:9px 12px;background:#fff;transition:border .15s, box-shadow .15s}
+.inp:focus{outline:none;border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(44,82,130,.15)}
+.hijri{display:flex;align-items:center;gap:6px}
+.hijri .inp{text-align:center;padding-inline:4px}
+.hijri .d,.hijri .m{width:56px}
+.hijri .y{width:74px}
+.hijri span{color:var(--muted);font-weight:700}
+.link-btn{background:none;border:0;color:var(--navy-2);font-weight:700;cursor:pointer;font-size:12.5px;padding:2px 4px;border-radius:6px}
+.link-btn:hover{background:var(--navy-50)}
+
+/* بطاقات الإحصائيات */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c)}
+.kpi .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--bgc);color:var(--c);flex:none}
+.kpi .ic .icon{width:22px;height:22px}
+.kpi .v{font-size:28px;font-weight:800;line-height:1.1;color:var(--ink)}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:500}
+.kpi.k-total{--c:var(--navy);--bgc:var(--navy-50)}
+.kpi.k-lic{--c:var(--emerald);--bgc:var(--emerald-50)}
+.kpi.k-reg{--c:#1D4ED8;--bgc:#EFF6FF}
+.kpi.k-not{--c:var(--amber);--bgc:var(--amber-50)}
+.kpi.k-pct{--c:#0F766E;--bgc:#F0FDFA}
+.progress{height:6px;background:#E2E8F0;border-radius:99px;margin-top:6px;overflow:hidden;width:100%}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#0F766E,#10B981);border-radius:99px;transition:width .35s}
+
+/* شريط أدوات الجدول */
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+.search{position:relative;flex:1;min-width:220px;max-width:380px}
+.search .icon{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search .inp{padding-inline-start:38px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line-2);background:#fff;border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.chip .n{background:#F1F5F9;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:12px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.on .n{background:rgba(255,255,255,.2)}
+.spacer{flex:1}
+
+/* الجدول */
+.table-wrap{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#94A3B8 #F1F5F9}
+.table-wrap::-webkit-scrollbar{height:10px}
+.table-wrap::-webkit-scrollbar-track{background:#F1F5F9;border-radius:99px}
+.table-wrap::-webkit-scrollbar-thumb{background:#94A3B8;border-radius:99px;border:2px solid #F1F5F9}
+table.grid{width:100%;min-width:1220px;border-collapse:separate;border-spacing:0}
+table.grid th{background:var(--navy);color:#fff;font-weight:700;font-size:13px;padding:10px 8px;text-align:center;position:sticky;top:0;z-index:2;border-inline-start:1px solid rgba(255,255,255,.12);line-height:1.35}
+table.grid td{border-bottom:1px solid var(--line);border-inline-start:1px solid var(--line);padding:5px 6px;vertical-align:middle;background:#fff}
+table.grid tbody tr:nth-child(even) td{background:#F8FAFC}
+table.grid tbody tr:hover td{background:#F1F7FD}
+table.grid td.num{text-align:center;font-weight:800;color:var(--navy);width:46px}
+table.grid .cell{width:100%;border:1px solid transparent;background:transparent;border-radius:8px;padding:7px 8px;min-width:0}
+table.grid .cell::placeholder{color:transparent;transition:color .15s}
+table.grid tr:hover .cell::placeholder,table.grid .cell:focus::placeholder{color:#A0AEC0}
+table.grid .cell:hover{border-color:var(--line-2);background:#fff}
+table.grid .cell:focus{outline:none;border-color:var(--navy-2);background:#fff;box-shadow:0 0 0 3px rgba(44,82,130,.13)}
+table.grid .cell.id{direction:ltr;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+table.grid .cell.bad{border-color:#FCA5A5;background:var(--red-50)}
+.id-hint{display:block;font-size:11px;color:var(--red);text-align:center;line-height:1.2;min-height:0}
+td.st{text-align:center;width:96px}
+.radio{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--line-2);cursor:pointer;transition:.12s;background:#fff;position:relative}
+.radio input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.radio svg{width:16px;height:16px;opacity:0;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.radio:hover{border-color:var(--navy-2)}
+.radio:has(input:focus-visible){outline:3px solid #93C5FD;outline-offset:2px}
+.radio.lic:has(input:checked){background:var(--emerald);border-color:var(--emerald)}
+.radio.reg:has(input:checked){background:#1D4ED8;border-color:#1D4ED8}
+.radio.not:has(input:checked){background:var(--amber);border-color:var(--amber)}
+.radio:has(input:checked) svg{opacity:1}
+tr.need-note td.notes .cell{border-color:#FCD34D;background:var(--amber-50)}
+tr.need-note td.notes .cell::placeholder{color:var(--amber);opacity:1;font-weight:600}
+td.act{text-align:center;width:56px}
+.icon-btn{border:0;background:transparent;width:34px;height:34px;border-radius:9px;display:inline-grid;place-items:center;cursor:pointer;color:#94A3B8}
+.icon-btn:hover{background:var(--red-50);color:var(--red)}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.tfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);background:#FAFCFE;border-radius:0 0 var(--radius) var(--radius)}
+.tfoot .hint{color:var(--muted);font-size:13px}
+.notebox{display:flex;gap:10px;align-items:flex-start;background:var(--navy-50);border:1px solid #D6E4F5;color:var(--navy);border-radius:10px;padding:10px 14px;font-size:13.5px;margin:14px 20px 0}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.sig{border:1px dashed var(--line-2);border-radius:12px;padding:16px}
+.sig h3{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.sig .row{display:flex;gap:8px;align-items:center}
+.sig .sigline{margin-top:12px;height:54px;border:1px dashed #CBD5E1;border-radius:10px;display:grid;place-items:center;color:#94A3B8;font-size:13px;background:#FCFDFE}
+.linked{font-size:12px;color:var(--emerald);font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:14px}
+.opt h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
+.opt label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer;font-size:14px}
+.opt input[type=radio],.opt input[type=checkbox]{accent-color:var(--navy);width:16px;height:16px}
+
+/* النافذة والإشعارات */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;place-items:center;z-index:50;padding:20px}
+.modal-bg.show{display:grid}
+.modal{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,23,42,.3)}
+.modal h3{margin:0 0 6px;color:var(--red);font-size:18px;display:flex;gap:8px;align-items:center}
+.modal p{margin:0 0 18px;color:var(--muted)}
+.modal .btns{display:flex;gap:8px;justify-content:flex-start}
+.lock{position:fixed;inset:0;z-index:70;background:linear-gradient(135deg,#1B365D,#2C5282);display:none;place-items:center;padding:20px}
+.lock.show{display:grid}
+.lock-card{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}
+.lock-card h2{margin:0;color:var(--navy);font-size:19px}
+.lock-card p{margin:0;color:var(--muted);font-size:14px}
+.lock-ic{width:56px;height:56px;border-radius:16px;background:var(--navy-50);color:var(--navy);display:grid;place-items:center;margin:0 auto}
+.lock-ic .icon{width:26px;height:26px}
+.lock-card .inp{text-align:center;font-size:16px;padding:11px}
+.lock-rem{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13.5px;color:var(--muted);cursor:pointer}
+.lock-err{color:var(--red);font-weight:700;font-size:13.5px;min-height:20px}
+.lock-card .btn{justify-content:center;padding:11px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;z-index:60;font-weight:600;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(2,1fr)}.opt-grid{grid-template-columns:1fr}}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.grid4,.two{grid-template-columns:1fr}.topbar-in,main{padding-inline:14px}}
+
+/* ============ قالب الطباعة / PDF ============ */
+#print-root{display:none}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+  html,body{background:#fff}
+  body{font-size:10.5pt;line-height:1.35}
+  .topbar,main,.modal-bg,.toast,.lock{display:none!important}
+  #print-root{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.p-head{background:#1B365D;color:#fff;text-align:center;padding:7px 10px 6px;border-radius:3px}
+.p-head h1{margin:0;font-size:15.5pt;font-weight:800}
+.p-head p{margin:2px 0 0;font-size:9.5pt;color:#DBEAFE}
+.p-t{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px}
+.p-t td,.p-t th{border:.6pt solid #CBD5E0;padding:4px 6px;font-size:9.5pt;vertical-align:middle;word-wrap:break-word}
+.p-t .lb{background:#EBF3FA;color:#1B365D;font-weight:700;width:14.75%}
+.p-k th{background:#2C5282;color:#fff;font-weight:700;text-align:center}
+.p-k td{text-align:center;font-weight:800;font-size:13pt;color:#1B365D}
+.p-k td.g{color:#047857}
+.p-note{font-size:9pt;color:#64748B;margin:7px 0 6px}
+.p-note b{color:#1B365D}
+.p-m th{background:#1B365D;color:#fff;font-weight:700;text-align:center;font-size:9pt;line-height:1.25}
+.p-m td{height:20px;padding:2px 5px;font-size:9pt}
+.p-m th{padding:4px 4px}
+.p-m tbody tr:nth-child(even) td{background:#F7FAFC}
+.p-m tr{break-inside:avoid;page-break-inside:avoid}
+.p-m thead{display:table-header-group}
+.p-m .c{text-align:center}
+.p-m .chk{text-align:center;color:#047857;font-weight:800;font-size:12pt;font-family:'Segoe UI Symbol','DejaVu Sans',sans-serif}
+.p-m .ltr{direction:ltr;text-align:center}
+.p-sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px;break-inside:avoid;page-break-inside:avoid;text-align:center;font-size:10.5pt}
+.p-sig h4{margin:0 0 6px;color:#1B365D;font-size:11pt}
+.p-sig .ln{margin:0 0 8px}
+.p-sig .stamp{color:#64748B;align-self:center}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-badge"><svg class="icon" viewBox="0 0 24 24"><path d="M15 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></div>
+      <div>
+        <h1>كشف حصر حالة الرخصة المهنية لمنسوبي الهيئة التعليمية والإدارية</h1>
+        <p>مرفق لتعميم المدير التنفيذي بشأن متابعة التسجيل والحصول على الرخصة المهنية</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="save-state" id="saveState"><span class="dot"></span><span id="saveText">محفوظ تلقائياً</span></span>
+      <button class="btn btn-word" id="btnWord" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m8 12 1.5 6 2.5-4 2.5 4L16 12"/></svg>تصدير Word</button>
+      <button class="btn btn-pdf" id="btnPdf" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>تصدير PDF / طباعة</button>
+      <button class="btn btn-ghost-light" id="btnReset" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>مسح البيانات / نموذج جديد</button>
+      <button class="btn btn-ghost-light" id="btnLogout" type="button" hidden title="تسجيل الخروج من هذا الجهاز"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>خروج</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- بيانات المدرسة -->
+  <section class="card">
+    <div class="card-h"><svg class="icon" viewBox="0 0 24 24"><path d="m4 6 8-4 8 4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/></svg><h2>بيانات المدرسة</h2></div>
+    <div class="card-b grid4">
+      <div class="field"><label for="schoolName">اسم المدرسة</label><input class="inp" id="schoolName" data-bind="school.name" placeholder="مثال: ابتدائية الملك فهد"></div>
+      <div class="field"><label for="stage">المرحلة التعليمية</label>
+        <input class="inp" id="stage" list="stages" data-bind="school.stage" placeholder="اختر أو اكتب المرحلة">
+        <datalist id="stages"><option value="ابتدائي"><option value="متوسط"><option value="ثانوي"><option value="رياض أطفال"><option value="مجمع تعليمي"></datalist>
+      </div>
+      <div class="field"><label for="principal">اسم مدير المدرسة</label><input class="inp" id="principal" data-bind="school.principal" placeholder="الاسم الكامل"></div>
+      <div class="field"><label>تاريخ رفع البيان (هجري) <button type="button" class="link-btn" id="btnToday">اليوم</button></label>
+        <div class="hijri">
+          <input class="inp d" inputmode="numeric" maxlength="2" placeholder="يوم" data-bind="school.hijri.day" aria-label="اليوم">
+          <span>/</span>
+          <input class="inp m" inputmode="numeric" maxlength="2" placeholder="شهر" data-bind="school.hijri.month" aria-label="الشهر">
+          <span>/</span>
+          <input class="inp y" inputmode="numeric" maxlength="4" placeholder="1448" data-bind="school.hijri.year" aria-label="السنة">
+          <span>هـ</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- الإحصائيات -->
+  <section class="kpis" aria-live="polite">
+    <div class="kpi k-total"><div class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><div class="v" id="kTotal">0</div><div class="l">إجمالي عدد المنسوبين</div></div></div>
+    <div class="kpi k-lic"><div class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></div><div><div class="v" id="kLic">0</div><div class="l">عدد الحاصلين على الرخصة</div></div></div>
+    <div class="kpi k-reg"><div class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div><div class="v" id="kReg">0</div><div class="l">عدد المسجلين حالياً</div></div></div>
+    <div class="kpi k-not"><div class="ic"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div><div><div class="v" id="kNot">0</div><div class="l">عدد من لم يسجلوا بعد</div></div></div>
+    <div class="kpi k-pct"><div class="ic"><svg class="icon" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div><div style="flex:1"><div class="v" id="kPct">0%</div><div class="l">نسبة الإنجاز (حاصل + مسجل)</div><div class="progress"><i id="kBar" style="width:0"></i></div></div></div>
+  </section>
+
+  <!-- الجدول -->
+  <section class="card">
+    <div class="card-h"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg><h2>بيانات المنسوبين</h2><span class="sub" id="rowCount"></span></div>
+    <div class="notebox"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div><b>ملاحظة:</b> يُرجى وضع علامة (✓) في الخانة المناسبة لحالة الرخصة المهنية لكل موظف، مع توضيح سبب عدم التسجيل لمن لم يسجل بعد.</div></div>
+    <div class="tbar">
+      <div class="search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="inp" id="q" type="search" placeholder="ابحث بالاسم أو رقم الهوية..."></div>
+      <div class="chips" id="chips" role="group" aria-label="تصفية حسب الحالة">
+        <button class="chip on" data-f="all" type="button">الكل<span class="n" id="cAll">0</span></button>
+        <button class="chip" data-f="licensed" type="button">حاصل على الرخصة<span class="n" id="cLic">0</span></button>
+        <button class="chip" data-f="registered" type="button">مسجل حالياً<span class="n" id="cReg">0</span></button>
+        <button class="chip" data-f="not" type="button">لم يسجل بعد<span class="n" id="cNot">0</span></button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="grid">
+        <thead><tr>
+          <th style="width:46px">م</th><th style="min-width:230px">الاسم الرباعي</th><th style="width:150px">رقم الهوية / الإقامة</th><th style="min-width:160px">الوظيفة / التخصص</th>
+          <th style="width:96px">حاصل على الرخصة</th><th style="width:96px">مسجل حالياً</th><th style="width:96px">لم يسجل بعد</th>
+          <th style="width:150px">تاريخ الانتهاء / موعد الاختبار</th><th style="min-width:210px">سبب عدم التسجيل / ملاحظات</th><th style="width:56px">إجراءات</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>لا توجد صفوف مطابقة للبحث أو التصفية.</div>
+    </div>
+    <div class="tfoot">
+      <button class="btn btn-primary" id="btnAdd" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>إضافة صف</button>
+      <button class="btn btn-soft" id="btnAdd15" type="button"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>توليد 15 صفاً</button>
+      <button class="btn btn-outline" id="btnTrim" type="button"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>حذف الصفوف الفارغة</button>
+      <span class="spacer"></span>
+      <span class="hint" id="saveHint">يُحفظ كل ما تكتبه تلقائياً في هذا المتصفح.</span>
+    </div>
+  </section>
+
+  <!-- الاعتماد والتوقيعات -->
+  <section class="card">
+    <div class="card-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><h2>الاعتماد والتوقيعات</h2></div>
+    <div class="card-b two">
+      <div class="sig"><h3>إعداد ومراجعة وكيل المدرسة</h3>
+        <div class="field"><label for="vice">الاسم</label><input class="inp" id="vice" data-bind="signatures.vice" placeholder="اسم وكيل المدرسة"></div>
+        <div class="sigline">مساحة التوقيع في المخرجات</div>
+      </div>
+      <div class="sig"><h3>اعتماد مدير المدرسة</h3>
+        <div class="field"><label for="sigPrincipal">الاسم <span class="linked" id="linkedTag">● مرتبط باسم المدير أعلاه</span> <button type="button" class="link-btn" id="btnRelink" hidden>إعادة الربط</button></label><input class="inp" id="sigPrincipal" placeholder="اسم مدير المدرسة"></div>
+        <div class="sigline">مساحة التوقيع في المخرجات</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- إعدادات التصدير -->
+  <section class="card">
+    <div class="card-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><h2>إعدادات التصدير</h2><span class="sub">تنطبق على Word و PDF</span></div>
+    <div class="card-b opt-grid">
+      <div class="opt"><h4>الصفوف المصدَّرة</h4>
+        <label><input type="radio" name="scope" value="all" data-opt="scope"> جميع الصفوف</label>
+        <label><input type="radio" name="scope" value="filled" data-opt="scope"> الصفوف المعبأة فقط</label>
+      </div>
+      <div class="opt"><h4>صفوف فارغة للطباعة</h4>
+        <label><input type="checkbox" id="padTo15" data-opt="padTo15"> إكمال الجدول حتى 15 صفاً (بصفوف فارغة جاهزة للتعبئة اليدوية)</label>
+      </div>
+      <div class="opt"><h4>خط ملف Word</h4>
+        <select class="inp" id="font" data-opt="font">
+          <option value="Arial">Arial</option><option value="Traditional Arabic">Traditional Arabic</option><option value="Tahoma">Tahoma</option><option value="Sakkal Majalla">Sakkal Majalla</option><option value="Simplified Arabic">Simplified Arabic</option>
+        </select>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal">
+    <h3 id="mTitle"><svg class="icon" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>مسح البيانات وبدء نموذج جديد؟</h3>
+    <p id="mText">سيتم حذف جميع بيانات المدرسة والمنسوبين والتوقيعات المحفوظة في هذا المتصفح، ولا يمكن التراجع عن ذلك.</p>
+    <div class="btns"><button class="btn btn-danger" id="mOk" type="button">نعم، امسح البيانات</button><button class="btn btn-outline" id="mCancel" type="button">إلغاء</button></div>
+  </div>
+</div>
+<div class="lock" id="lock">
+  <form class="lock-card" id="lockForm" autocomplete="off">
+    <div class="lock-ic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+    <h2>كشف حصر حالة الرخصة المهنية</h2>
+    <p>أدخل رمز الدخول لعرض بيانات المدرسة وتعديلها. تُحفظ البيانات في جدول Google Sheets وتظهر على أي جهاز.</p>
+    <input class="inp" id="lockKey" type="password" placeholder="رمز الدخول" aria-label="رمز الدخول">
+    <label class="lock-rem"><input type="checkbox" id="lockRemember" checked> تذكرني على هذا الجهاز</label>
+    <div class="lock-err" id="lockErr" role="alert"></div>
+    <button class="btn btn-primary" id="lockBtn" type="submit">دخول</button>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<div id="print-root"></div>
+
+<!--APP_CONFIG-->
+<!--APP_SCRIPT-->
+</body>
+</html>
