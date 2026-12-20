@@ -12,6 +12,10 @@
 // رمز الدخول الذي يُطلب في الصفحة قبل عرض البيانات أو تعديلها. غيّره قبل النشر.
 const ACCESS_KEY = 'CHANGE-ME';
 
+// معرّف جدول Google Sheets (من رابطه). يُستخدم إذا لم يكن السكربت مرتبطاً بالجدول مباشرة.
+const SHEET_ID = '';
+function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
+
 const SH_SCHOOL = 'بيانات المدرسة';
 const SH_STAFF = 'المنسوبون';
 const STAFF_HEADERS = ['المعرف', 'الترتيب', 'الاسم الرباعي', 'رقم الهوية / الإقامة', 'الوظيفة / التخصص', 'الحالة', 'تاريخ الانتهاء / موعد الاختبار', 'سبب عدم التسجيل / ملاحظات', 'آخر تحديث'];
@@ -25,7 +29,7 @@ const SCHOOL_FIELDS = [
 ];
 
 function setup() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = ss_();
   let st = ss.getSheetByName(SH_STAFF) || ss.insertSheet(SH_STAFF);
   if (st.getLastRow() === 0) st.appendRow(STAFF_HEADERS);
   st.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]).setFontWeight('bold').setBackground('#1B365D').setFontColor('#FFFFFF').setHorizontalAlignment('center');
@@ -92,7 +96,7 @@ function handle_(p) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function version_() { return PropertiesService.getScriptProperties().getProperty('version') || '0'; }
 function bump_() { PropertiesService.getScriptProperties().setProperty('version', String(Date.now())); }
-function sheet_(name) { const sh = SpreadsheetApp.getActive().getSheetByName(name); if (!sh) throw new Error('run_setup'); return sh; }
+function sheet_(name) { const sh = ss_().getSheetByName(name); if (!sh) throw new Error('run_setup'); return sh; }
 
 function load_() {
   const sc = sheet_(SH_SCHOOL), st = sheet_(SH_STAFF);
